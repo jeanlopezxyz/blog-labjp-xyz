@@ -1,102 +1,61 @@
 ---
-import { Icon } from "astro-icon/components";
-import { useTranslations, defaultLang, type Lang } from "@/i18n";
+import { useTranslations, type Lang } from "@/i18n";
 
 interface Props {
-  activeTab?: "latest" | "top";
-  lang?: Lang;
+  lang: Lang;
 }
 
-const { activeTab = "latest", lang = defaultLang } = Astro.props;
+const { lang } = Astro.props;
 const t = useTranslations(lang);
+const tabClass =
+  "py-2 text-sm text-muted-foreground underline-offset-8 transition-colors hover:text-foreground aria-pressed:text-foreground aria-pressed:underline aria-pressed:decoration-primary aria-pressed:decoration-2";
 ---
 
-<div class="flex items-center justify-between mb-6">
-  <div class="flex items-center gap-4" id="article-tabs">
-    <button
-      data-tab="latest"
-      class:list={[
-        "text-sm font-medium transition-colors pb-1 border-b-2",
-        activeTab === "latest"
-          ? "text-foreground border-primary"
-          : "text-muted-foreground hover:text-foreground border-transparent"
-      ]}
-    >
-      {t('home.latest')}
-    </button>
-    <button
-      data-tab="top"
-      class:list={[
-        "text-sm font-medium transition-colors pb-1 border-b-2",
-        activeTab === "top"
-          ? "text-foreground border-primary"
-          : "text-muted-foreground hover:text-foreground border-transparent"
-      ]}
-    >
-      {t('home.popular')}
-    </button>
-  </div>
-
-  <button
-    type="button"
-    class="text-muted-foreground hover:text-foreground transition-colors"
-    aria-label={t('nav.search')}
-    id="search-toggle"
-  >
-    <Icon name="mdi:magnify" class="w-5 h-5" />
-  </button>
+<div class="flex gap-6" id="article-tabs">
+  <button type="button" data-tab="latest" aria-pressed="true" class={tabClass}>{t("home.latest")}</button>
+  <button type="button" data-tab="top" aria-pressed="false" class={tabClass}>{t("stats.mostViewed")}</button>
 </div>
 
 <script>
+  import { API_ENDPOINTS } from "@/lib/types";
+
+  async function loadViews(): Promise<Map<string, number>> {
+    try {
+      const response = await fetch(API_ENDPOINTS.VIEWS);
+      if (!response.ok) return new Map();
+      const rows = (await response.json()) as { slug: string; views: number }[];
+      return new Map(rows.map(({ slug, views }) => [slug, views]));
+    } catch {
+      // Sin datos de visitas la lista conserva el orden por fecha.
+      return new Map();
+    }
+  }
+
   function initArticleTabs() {
     const tabs = document.getElementById("article-tabs");
-    const articles = document.getElementById("articles-list");
-    const searchToggle = document.getElementById("search-toggle");
-    const searchModal = document.getElementById("search-modal");
-    const searchInput = document.getElementById("search-input") as HTMLInputElement;
+    const list = document.getElementById("articles-list");
+    if (!tabs || !list) return;
 
-    // Connect search button to global search modal
-    searchToggle?.addEventListener("click", () => {
-      searchModal?.classList.remove("hidden");
-      searchModal?.classList.add("flex");
-      searchInput?.focus();
-    });
+    let views: Promise<Map<string, number>> | undefined;
 
-    tabs?.addEventListener("click", (e) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName !== "BUTTON" || !target.dataset.tab) return;
+    tabs.addEventListener("click", async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-tab]");
+      if (!button) return;
 
-      const tab = target.dataset.tab;
-
-      // Update active tab styles
-      tabs.querySelectorAll("button[data-tab]").forEach((btn) => {
-        if ((btn as HTMLElement).dataset.tab === tab) {
-          btn.classList.remove("text-muted-foreground", "border-transparent");
-          btn.classList.add("text-foreground", "border-primary");
-        } else {
-          btn.classList.remove("text-foreground", "border-primary");
-          btn.classList.add("text-muted-foreground", "border-transparent");
-        }
+      tabs.querySelectorAll("button").forEach((tab) => {
+        tab.setAttribute("aria-pressed", String(tab === button));
       });
 
-      // Sort articles
-      if (articles) {
-        const articleElements = Array.from(articles.children) as HTMLElement[];
+      const byViews = button.dataset.tab === "top";
+      const counts = byViews ? await (views ??= loadViews()) : new Map<string, number>();
+      // Otra pestaña pudo activarse mientras llegaban las visitas.
+      if (button.getAttribute("aria-pressed") !== "true") return;
 
-        articleElements.sort((a, b) => {
-          if (tab === "top") {
-            const timeA = parseInt(a.dataset.readingTime || "0");
-            const timeB = parseInt(b.dataset.readingTime || "0");
-            return timeB - timeA;
-          } else {
-            const dateA = new Date(a.dataset.date || "").getTime();
-            const dateB = new Date(b.dataset.date || "").getTime();
-            return dateB - dateA;
-          }
-        });
-
-        articleElements.forEach((el) => articles.appendChild(el));
-      }
+      const count = (el: HTMLElement) => counts.get(el.dataset.postSlug ?? "") ?? 0;
+      const date = (el: HTMLElement) => Date.parse(el.dataset.date ?? "");
+      const items = Array.from(list.children) as HTMLElement[];
+      items.sort((a, b) => count(b) - count(a) || date(b) - date(a));
+      items.forEach((item) => list.appendChild(item));
     });
   }
 
