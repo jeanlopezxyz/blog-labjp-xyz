@@ -275,4 +275,12 @@ jobs:
             echo "::error::El secret PR_MERGE_PAT está vacío o no existe. Sin él el merge no dispararía deploy.yml (ver comentario de este step). No se mergea."
             exit 1
           fi
-          gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          # GitHub rechaza el merge durante unos segundos si main acaba de
+          # cambiar, algo normal cuando varios PRs terminan a la vez.
+          for attempt in 1 2 3 4 5 6; do
+            gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$HEAD_SHA" && exit 0
+            echo "::notice::Intento de merge $attempt fallido."
+            sleep $((attempt * 10))
+          done
+          echo "::error::No se pudo mergear el PR tras 6 intentos."
+          exit 1
