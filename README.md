@@ -240,6 +240,11 @@ functional regressions. Only if both pass does the workflow approve and
 squash-merge the PR automatically; any blocking finding leaves a comment and
 fails the check instead.
 
+The dependency audit only fails on high/critical advisories that the PR
+introduces compared to `main` (`scripts/audit-new-advisories.mjs`), so a new
+advisory in a transitive dependency does not block every open PR. The Node.js
+version for local work and CI lives in `.nvmrc`.
+
 ---
 
 ## i18n (Internationalization)

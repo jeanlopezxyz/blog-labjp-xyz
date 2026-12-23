@@ -86,7 +86,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
@@ -218,14 +218,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit dependencies
-        run: npm run security:audit
+      # Compara con el lockfile de main en vez de exigir un audit limpio: ver
+      # la cabecera de scripts/audit-new-advisories.mjs.
+      - name: Audit dependencies (no new advisories)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          base_dir=$(mktemp -d)
+          git show "$BASE_SHA:package.json" > "$base_dir/package.json"
+          git show "$BASE_SHA:package-lock.json" > "$base_dir/package-lock.json"
+          node scripts/audit-new-advisories.mjs "$base_dir"
 
       - name: Validate articles
         run: node scripts/validate-articles.js
@@ -248,8 +258,13 @@ jobs:
   review:
     name: Claude review and merge
     needs: gate
-    # Las PRs de forks pasan el gate como CI normal pero nunca se auto-mergean.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # always() + resultado explícito del gate: sin always(), GitHub salta este
+    # job cuando generate-images (ancestro de gate) se salta, que es lo que
+    # pasa en todos los PRs de Dependabot. Las PRs de forks pasan el gate como
+    # CI normal pero nunca se auto-mergean.
+    if: >-
+      always() && needs.gate.result == 'success'
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -585,7 +600,7 @@ jobs:
         if: steps.has_findings.outputs.should_run == 'true' && steps.budget.outputs.should_run == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       # Instalado por adelantado, no dejado para que Claude lo corra: así

@@ -8,6 +8,11 @@ updates:
       time: "10:00"
       timezone: America/Lima
     open-pull-requests-limit: 5
+    # astro check no soporta TypeScript 7: el PR agrupado fallaría siempre en el
+    # gate y bloquearía al resto del grupo. Quitar cuando Astro lo soporte.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       astro:
         patterns:
