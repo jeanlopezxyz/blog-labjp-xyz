@@ -19,11 +19,11 @@ concurrency:
 jobs:
   find-pr:
     name: Find the Dependabot PR
-    # El nombre de la rama lo puede elegir cualquiera; el actor y el repo no.
+    # Que el autor del PR es Dependabot se comprueba abajo, no con el actor:
+    # así también se revisan los PRs que reabre una persona.
     if: >-
       github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'pull_request'
-      && github.event.workflow_run.actor.login == 'dependabot[bot]'
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5

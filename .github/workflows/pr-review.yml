@@ -11,6 +11,9 @@ name: PR review and auto-merge
 # secretos del repo. Al terminar en verde, dependabot-review.yml los revisa y
 # mergea.
 #
+# Se reconocen por el autor del PR, no por github.actor: si una persona reabre
+# el PR, el actor es ella y el código de Dependabot correría con secretos.
+#
 # El job `gate` ejecuta código del PR (npm ci, build...) SIN ningún secreto, con
 # GITHUB_TOKEN de solo lectura y sin credenciales persistidas en el checkout.
 
@@ -37,7 +40,7 @@ jobs:
   generate-images:
     name: Generate missing cover images
     if: >-
-      github.actor != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -245,7 +248,7 @@ jobs:
     # always(): sin él, GitHub salta este job si generate-images se saltó.
     if: >-
       always() && needs.gate.result == 'success'
-      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write
@@ -275,7 +278,7 @@ jobs:
     needs: [gate, review]
     if: >-
       always() && needs.review.result == 'failure'
-      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
