@@ -47,7 +47,7 @@ también aquí y en los `theme-color` de `src/layouts/BaseLayout.astro`.
 
 - Cabecera con navegación, buscador, tema, idioma y suscripción; debajo, la
   barra de temas.
-- Portada: artículo destacado con imagen grande y listado en dos columnas.
+- Portada: artículo destacado con imagen grande y listado en una sola columna.
 - Archivo y temas: listado con miniaturas y barra lateral de más vistos.
 
 ## Components
