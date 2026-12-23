@@ -8,6 +8,11 @@ updates:
       time: "10:00"
       timezone: America/Lima
     open-pull-requests-limit: 5
+    # Las PRs se fusionan solas: dejar que otros encuentren antes una versión
+    # rota o comprometida. Los parches de seguridad no esperan.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     # astro check no soporta TypeScript 7: el PR agrupado fallaría siempre en el
     # gate y bloquearía al resto del grupo. Quitar cuando Astro lo soporte.
     ignore:
@@ -33,5 +38,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
