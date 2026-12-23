@@ -17,7 +17,6 @@ export const ui = {
   es: {
     // Navigation
     "nav.home": "Inicio",
-    "nav.notes": "Notas",
     "nav.archive": "Archivo",
     "nav.about": "Sobre mí",
     "nav.blog": "Archivo",
@@ -113,15 +112,6 @@ export const ui = {
     "loading.stats": "Cargando estadísticas...",
 
     // Notes
-    "notes.title": "Notas",
-    "notes.description":
-      "Pensamientos cortos, links interesantes y posts de redes sociales.",
-    "notes.note": "nota",
-    "notes.notes": "notas",
-    "notes.viewOriginal": "Ver original",
-    "notes.noNotes": "No hay notas publicadas",
-    "notes.notesWillAppear": "Las notas aparecerán aquí cuando se publiquen.",
-
     // Footer
     "footer.rights": "Todos los derechos reservados",
     "footer.social": "Redes sociales",
@@ -211,7 +201,6 @@ export const ui = {
   en: {
     // Navigation
     "nav.home": "Home",
-    "nav.notes": "Notes",
     "nav.archive": "Archive",
     "nav.about": "About",
     "nav.blog": "Archive",
@@ -306,15 +295,6 @@ export const ui = {
     "post.editOnGithub": "Edit on GitHub",
 
     // Notes
-    "notes.title": "Notes",
-    "notes.description":
-      "Short thoughts, interesting links and social media posts.",
-    "notes.note": "note",
-    "notes.notes": "notes",
-    "notes.viewOriginal": "View original",
-    "notes.noNotes": "No notes published",
-    "notes.notesWillAppear": "Notes will appear here when published.",
-
     // Footer
     "footer.rights": "All rights reserved",
     "footer.social": "Social media",
