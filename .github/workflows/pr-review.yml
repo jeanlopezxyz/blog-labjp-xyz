@@ -136,8 +136,8 @@ jobs:
             exit 0
           fi
           changed_slugs=$(gh pr diff "$PR_NUMBER" --repo "${{ github.repository }}" --name-only \
-            | grep -E '^src/content/blog/.*\.mdx?$' \
-            | xargs -n1 basename 2>/dev/null | sed -E 's/\.mdx?$//' | sort -u)
+            | { grep -E '^src/content/blog/.*\.mdx?$' || true; } \
+            | xargs -r -n1 basename | sed -E 's/\.mdx?$//' | sort -u)
           if [ -z "$changed_slugs" ]; then
             echo "Este PR no añade ni modifica posts. Nada que generar."
             exit 0
