@@ -78,7 +78,7 @@ const restPosts = allPosts.filter((post) => post.id !== featuredPost?.id);
                 {t("home.viewAll")} →
               </a>
             </div>
-            <div class="grid gap-x-8 sm:grid-cols-2">
+            <div>
               {restPosts.map((post) => (
                 <PostCardHorizontal
                   title={post.data.title}
