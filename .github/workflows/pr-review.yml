@@ -4,28 +4,20 @@ name: PR review and auto-merge
 # autor) con Claude Code y, si el gate técnico pasa y la IA no encuentra
 # bloqueantes, aprueba y mergea sin intervención humana.
 #
-# Dos disparadores para el mismo trabajo, y cada PR usa exactamente uno:
+# Todo corre con `pull_request`. GitHub bloquea por defecto
+# `pull_request_target` en repos públicos, así que no se usa.
 #
-# - pull_request         → PRs del autor (ramas del propio repo). Corre en el
-#                          contexto del PR y recibe los secretos con normalidad.
-# - pull_request_target  → SOLO PRs de Dependabot. GitHub ejecuta los
-#                          workflows disparados por Dependabot con un
-#                          GITHUB_TOKEN de solo lectura y sin secretos del
-#                          repo, así que bajo `pull_request` este workflow
-#                          nunca podría revisar (necesita CLAUDE_CODE_OAUTH_TOKEN)
-#                          ni aprobar/mergear. `pull_request_target` corre en
-#                          el contexto de main, con secretos y token de
-#                          escritura.
+# PRs de Dependabot: GitHub no les entrega los secretos de Actions, sino los
+# "Dependabot secrets" (Settings → Secrets and variables → Dependabot). Ahí
+# deben existir también CLAUDE_CODE_OAUTH_TOKEN y PR_MERGE_PAT; si faltan, el
+# job `review` falla y el PR queda abierto. PR_MERGE_PAT necesita además el
+# permiso Workflows: read/write para mergear las PRs que actualizan actions.
 #
-# Por qué es seguro usar pull_request_target aquí:
-#   1. Solo se activa cuando el actor es dependabot[bot] y el PR nace en este
-#      mismo repo (no forks). Si un humano empuja a una rama dependabot/**, el
-#      actor deja de ser Dependabot y el PR pasa por la vía `pull_request`.
-#   2. El job `gate` es el único que ejecuta código del PR (npm ci, build...)
-#      y lo hace SIN ningún secreto, con GITHUB_TOKEN de solo lectura y sin
-#      credenciales persistidas en el checkout. Es exactamente la misma
-#      exposición que ya tenía el evento `pull_request` de deploy.yml.
-#   3. El job `review`, que sí tiene el token de Claude y permisos de
+# Aislamiento:
+#   1. El job `gate` ejecuta código del PR (npm ci, build...) SIN ningún
+#      secreto, con GITHUB_TOKEN de solo lectura y sin credenciales
+#      persistidas en el checkout.
+#   2. El job `review`, que sí tiene el token de Claude y permisos de
 #      escritura, NUNCA ejecuta código del PR: monta main en la raíz, deja los
 #      archivos del PR en un subdirectorio como datos de solo lectura, y
 #      Claude solo dispone de herramientas de lectura (Read/Grep/Glob y
@@ -35,15 +27,9 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened]
 
-# El nombre del evento va en el grupo a propósito: para un PR de Dependabot se
-# disparan ambos eventos, y si compartieran grupo la ejecución "vacía" (todos
-# los jobs omitidos) cancelaría a la real.
 concurrency:
-  group: pr-review-${{ github.event_name }}-${{ github.event.pull_request.number }}
+  group: pr-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 # Sin permisos por defecto: cada job declara los suyos.
@@ -60,8 +46,7 @@ jobs:
   generate-images:
     name: Generate missing cover images
     if: >-
-      github.event_name == 'pull_request'
-      && github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -86,7 +71,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
@@ -136,8 +121,8 @@ jobs:
             exit 0
           fi
           changed_slugs=$(gh pr diff "$PR_NUMBER" --repo "${{ github.repository }}" --name-only \
-            | grep -E '^src/content/blog/.*\.mdx?$' \
-            | xargs -n1 basename 2>/dev/null | sed -E 's/\.mdx?$//' | sort -u)
+            | { grep -E '^src/content/blog/.*\.mdx?$' || true; } \
+            | xargs -r -n1 basename | sed -E 's/\.mdx?$//' | sort -u)
           if [ -z "$changed_slugs" ]; then
             echo "Este PR no añade ni modifica posts. Nada que generar."
             exit 0
@@ -179,16 +164,10 @@ jobs:
     name: Build, lint and check
     needs: generate-images
     # Siempre corre (needs.generate-images.result puede ser 'skipped' en PRs de
-    # Dependabot o forks, y eso no debe bloquear el gate). Enrutado de eventos
-    # (ver cabecera): bajo pull_request_target exigimos además que el PR sea
-    # del propio repo.
+    # Dependabot o forks, y eso no debe bloquear el gate).
     if: >-
       always() &&
-      (needs.generate-images.result == 'success' || needs.generate-images.result == 'skipped') &&
-      ((github.event_name == 'pull_request' && github.actor != 'dependabot[bot]')
-      || (github.event_name == 'pull_request_target'
-          && github.actor == 'dependabot[bot]'
-          && github.event.pull_request.head.repo.full_name == github.repository))
+      (needs.generate-images.result == 'success' || needs.generate-images.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -218,14 +197,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit dependencies
-        run: npm run security:audit
+      # Compara con el lockfile de main en vez de exigir un audit limpio: ver
+      # la cabecera de scripts/audit-new-advisories.mjs.
+      - name: Audit dependencies (no new advisories)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          base_dir=$(mktemp -d)
+          git show "$BASE_SHA:package.json" > "$base_dir/package.json"
+          git show "$BASE_SHA:package-lock.json" > "$base_dir/package-lock.json"
+          node scripts/audit-new-advisories.mjs "$base_dir"
 
       - name: Validate articles
         run: node scripts/validate-articles.js
@@ -248,8 +237,13 @@ jobs:
   review:
     name: Claude review and merge
     needs: gate
-    # Las PRs de forks pasan el gate como CI normal pero nunca se auto-mergean.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # always() + resultado explícito del gate: sin always(), GitHub salta este
+    # job cuando generate-images (ancestro de gate) se salta, que es lo que
+    # pasa en todos los PRs de Dependabot. Las PRs de forks pasan el gate como
+    # CI normal pero nunca se auto-mergean.
+    if: >-
+      always() && needs.gate.result == 'success'
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -264,7 +258,7 @@ jobs:
       # Dependabot solo toca package.json/package-lock.json/workflows: una
       # revisión bastante más acotada que un PR de código real. Menos turnos
       # ahorra cuota de la suscripción sin perder rigor donde sí hace falta.
-      MAX_TURNS: ${{ github.event_name == 'pull_request_target' && '15' || '40' }}
+      MAX_TURNS: ${{ github.actor == 'dependabot[bot]' && '15' || '40' }}
 
     steps:
       # La action exige un repo git en la raíz. Montamos main (confiable) ahí
@@ -505,12 +499,15 @@ jobs:
   # Un único intento por PR: si ya existe un commit de autofix en el historial,
   # no se reintenta — evita un loop de reescrituras si el primer intento no
   # resuelve bien el problema, y deja el PR para revisión humana.
+  # Nunca en PRs de Dependabot: aquí se ejecutan las dependencias del PR con un
+  # token de escritura, y todavía no pasaron la revisión.
   # ---------------------------------------------------------------------------
   autofix:
     name: Claude auto-fix
     needs: [gate, review]
     if: >-
       always() && needs.review.result == 'failure'
+      && github.actor != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -585,7 +582,7 @@ jobs:
         if: steps.has_findings.outputs.should_run == 'true' && steps.budget.outputs.should_run == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.23.2'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       # Instalado por adelantado, no dejado para que Claude lo corra: así
