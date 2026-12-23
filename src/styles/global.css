@@ -48,21 +48,21 @@
   }
 
   .dark {
-    /* Dark theme - Sober dark gray with green accent */
-    --background: 230 15% 12%;
-    --foreground: 210 40% 96%;
-    --card: 230 15% 16%;
-    --card-foreground: 210 40% 96%;
+    /* Dark theme - deep terminal palette with green accent */
+    --background: 216 33% 6%;
+    --foreground: 212 31% 89%;
+    --card: 213 29% 14%;
+    --card-foreground: 212 31% 89%;
     --primary: 142 71% 45%;
-    --primary-foreground: 230 15% 8%;
-    --secondary: 230 12% 20%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 230 12% 18%;
-    --muted-foreground: 215 15% 60%;
-    --accent: 230 12% 22%;
-    --accent-foreground: 210 40% 96%;
-    --border: 230 10% 28%;
-    --input: 230 12% 25%;
+    --primary-foreground: 216 33% 6%;
+    --secondary: 213 35% 8%;
+    --secondary-foreground: 212 31% 89%;
+    --muted: 213 35% 8%;
+    --muted-foreground: 214 13% 60%;
+    --accent: 213 29% 14%;
+    --accent-foreground: 212 31% 89%;
+    --border: 213 33% 15%;
+    --input: 213 33% 15%;
     --ring: 142 71% 45%;
   }
 }
