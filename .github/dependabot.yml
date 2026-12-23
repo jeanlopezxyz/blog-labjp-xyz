@@ -23,6 +23,13 @@ updates:
         patterns:
           - astro
           - "@astrojs/*"
+      # React falla si react y react-dom no tienen la misma versión.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
       cloudflare:
         patterns:
           - wrangler
