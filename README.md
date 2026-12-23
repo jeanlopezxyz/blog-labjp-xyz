@@ -172,8 +172,9 @@ node scripts/smoke-test.mjs http://127.0.0.1:8788
 Dependabot waits 7 days before proposing a new version (30 for npm majors);
 security fixes do not wait.
 
-Dependabot PRs only receive *Dependabot secrets*, so `CLAUDE_CODE_OAUTH_TOKEN`
-and `PR_MERGE_PAT` must exist there as well as in the Actions secrets.
+Dependabot PRs cannot read the repository secrets, so they only run the gate
+there; `dependabot-review.yml` then reviews and merges them from `main`. Both
+paths share `claude-review.yml`.
 
 ---
 
