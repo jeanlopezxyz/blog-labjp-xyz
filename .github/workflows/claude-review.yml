@@ -53,6 +53,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
 
       # Archivos del PR como datos de solo lectura, para que Claude pueda leer
       # el contexto completo de lo que cambia. No se ejecuta nada de aquí.
@@ -255,7 +256,9 @@ jobs:
       # real no tiene esa restricción, así que el push sí dispara deploy.yml.
       #
       # PR_MERGE_PAT: fine-grained PAT del dueño, limitado a este repo, con
-      # Contents: read/write y Pull requests: read/write, sin expiración.
+      # Contents, Pull requests y Workflows: read/write, sin expiración. Sin
+      # Workflows, GitHub rechaza el merge si el mismo workflow cambió en main
+      # y en el PR, y las actualizaciones de actions se quedan atascadas.
       # Riesgo conocido: si se revoca, expira o alguien lo "simplifica" de
       # vuelta a GITHUB_TOKEN, el síntoma es el mismo que se arregló aquí —
       # merges en verde y producción congelada, sin fallo en ningún run.
@@ -283,10 +286,9 @@ jobs:
             sleep $((attempt * 10))
           done
 
-          # PR_MERGE_PAT no puede mergear cambios de workflows en una rama
-          # atrasada respecto a main. Dependabot la rehace y el ciclo (gate,
-          # revisión, merge) empieza de nuevo. Solo si está atrasada: así no
-          # se repite sin fin cuando el fallo es otro.
+          # Red de seguridad, p. ej. ante un conflicto: Dependabot rehace la
+          # rama y el ciclo (gate, revisión, merge) empieza de nuevo. Solo si
+          # está atrasada: así no se repite sin fin cuando el fallo es otro.
           author=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .user.login)
           behind=$(gh api "repos/$REPO/compare/main...$HEAD_SHA" --jq .behind_by)
           if [ "$author" = "dependabot[bot]" ] && [ "$behind" -gt 0 ]; then

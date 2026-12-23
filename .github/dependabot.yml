@@ -49,8 +49,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
-    # Un solo PR: si van sueltos, el primer merge deja atrasados a los demás y
-    # PR_MERGE_PAT no puede mergear cambios de workflows en ramas atrasadas.
+    # Un solo PR: sueltos editan los mismos workflows y chocan entre sí.
     groups:
       actions:
         patterns:

@@ -174,7 +174,9 @@ security fixes do not wait.
 
 Dependabot PRs cannot read the repository secrets, so they only run the gate
 there; `dependabot-review.yml` then reviews and merges them from `main`. Both
-paths share `claude-review.yml`.
+paths share `claude-review.yml`, which merges with `PR_MERGE_PAT`: a fine-grained
+token for this repository with read and write access to Contents, Pull requests
+and Workflows.
 
 ---
 
