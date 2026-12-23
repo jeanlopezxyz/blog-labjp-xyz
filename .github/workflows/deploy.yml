@@ -115,18 +115,22 @@ jobs:
           set -euo pipefail
           echo "Comprobando $BASE"
 
-          for intento in 1 2 3 4 5 6; do
-            codigo=$(curl -s -o /dev/null -w '%{http_code}' -L "$BASE/es/" || echo 000)
-            [ "$codigo" = 200 ] && break
-            echo "  propagando… ($codigo)"; sleep 10
-          done
-          [ "$codigo" = 200 ] || { echo "::error::/es/ devolvió $codigo"; exit 1; }
+          # Las tres reintentan: cada ruta puede tardar unos segundos en propagar.
+          pagina() { [ "$(curl -s -o /dev/null -w '%{http_code}' -L "$BASE/es/")" = 200 ]; }
+          csp()    { curl -sI -L "$BASE/es/" | grep -i '^content-security-policy:' >/dev/null; }
+          api()    { curl -s "$BASE/api/stats?slugs=helm-charts-complete-guide" | grep 'likes' >/dev/null; }
 
-          curl -sI -L "$BASE/es/" | grep -qi '^content-security-policy:' \
-            || { echo "::error::sin cabecera CSP: _middleware.ts no se desplegó"; exit 1; }
+          comprobar() {
+            for _ in 1 2 3 4 5 6; do
+              "$1" && return 0
+              echo "  propagando… ($1)"; sleep 10
+            done
+            echo "::error::$2"; exit 1
+          }
 
-          curl -s "$BASE/api/stats?slugs=helm-charts-complete-guide" | grep -q 'likes' \
-            || { echo "::error::/api/stats no responde: las Functions no se desplegaron"; exit 1; }
+          comprobar pagina "/es/ no devolvió 200"
+          comprobar csp "sin cabecera CSP: _middleware.ts no se desplegó"
+          comprobar api "/api/stats no responde: las Functions no se desplegaron"
 
           echo "Todo correcto."
 
