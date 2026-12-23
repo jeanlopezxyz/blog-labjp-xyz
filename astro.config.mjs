@@ -71,7 +71,7 @@ export default defineConfig({
   },
   markdown: {
     shikiConfig: {
-      theme: 'github-dark',
+      theme: 'github-dark-default',
       wrap: true,
     },
     // Los enlaces a otros sitios abren en pestaña nueva, con rel de seguridad.

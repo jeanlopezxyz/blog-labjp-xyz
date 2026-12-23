@@ -4,9 +4,9 @@ Blog técnico sobre Kubernetes, OpenShift, DevOps y arquitecturas Cloud Native.
 
 ## Tech Stack
 
-- **Framework**: [Astro 5](https://astro.build/)
+- **Framework**: [Astro 7](https://astro.build/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **Animations**: [GSAP](https://greensock.com/gsap/) + ScrollTrigger
+- **Animations**: [GSAP](https://greensock.com/gsap/) + ScrollTrigger (reading progress, comments)
 - **Backend**: [Cloudflare Pages](https://pages.cloudflare.com/) + [D1 Database](https://developers.cloudflare.com/d1/)
 - **Icons**: [Astro Icon](https://github.com/natemoo-re/astro-icon)
 
@@ -25,25 +25,9 @@ Blog técnico sobre Kubernetes, OpenShift, DevOps y arquitecturas Cloud Native.
 | **Newsletter** | `/api/newsletter` | Email subscription management |
 | **Contact Form** | `/api/contact` | Contact form submissions |
 
-### GSAP Animations
+### Design
 
-| Component | Location | Description |
-|-----------|----------|-------------|
-| `ScrollAnimations` | `src/components/blog/` | Scroll reveal for blog content |
-| `ReadingProgress` | `src/components/blog/` | Reading progress bar |
-| `TypingEffect` | `src/components/animations/` | Typewriter text effect |
-| `AnimatedCounter` | `src/components/animations/` | Number counter animation |
-| `Timeline` | `src/components/animations/` | Animated career timeline |
-| `SkillBar` | `src/components/animations/` | Animated skill progress bars |
-| `Card3D` | `src/components/animations/` | 3D tilt effect on hover |
-
-### Interactive Components
-
-| Component | Location | Description |
-|-----------|----------|-------------|
-| `LikeButton` | `src/components/interactive/` | Animated like button |
-| `CommentsSection` | `src/components/interactive/` | Comments display and form |
-| `NewsletterForm` | `src/components/interactive/` | Newsletter subscription form |
+Visual rules, tokens and components are documented in [`DESIGN.md`](DESIGN.md).
 
 ---
 
@@ -57,7 +41,7 @@ title: "Article Title"                    # Required - Post title
 description: "Brief description"          # Required - Meta description (SEO)
 pubDate: 2026-01-20                       # Required - Publication date
 tags: ["tag1", "tag2"]                    # Optional - Array of tags
-category: "kubernetes"                    # Optional - One of: kubernetes, openshift, devops, cloud-native, ia, general
+categories: ["kubernetes"]                # Optional - One or more category IDs (see below)
 featured: true                            # Optional - Show in featured section (default: false)
 image: "https://example.com/image.jpg"   # Optional - Cover image URL
 lang: es                                  # Optional - Language: es or en (default: es)
@@ -68,14 +52,9 @@ updatedDate: 2026-01-21                   # Optional - Last update date
 
 ### Categories
 
-| ID | Label | Icon |
-|----|-------|------|
-| `kubernetes` | Kubernetes | simple-icons:kubernetes |
-| `openshift` | OpenShift | simple-icons:redhatopenshift |
-| `cloud-native` | Cloud Native | mdi:cloud-outline |
-| `ia` | IA | mdi:brain |
-| `comunidad` | Comunidad | mdi:account-group |
-| `general` | General | - |
+Defined in `src/lib/categories.ts`: `kubernetes`, `openshift`, `cloud-native`,
+`gitops`, `automation`, `ia`, `devops`, `comunidad`. Labels are translated in
+`src/i18n/ui.ts` (`cat.<id>`).
 
 ### Example Post
 
@@ -85,7 +64,7 @@ title: "Getting Started with Kubernetes"
 description: "Learn the basics of Kubernetes and container orchestration."
 pubDate: 2026-01-20
 tags: ["kubernetes", "containers", "devops"]
-category: "kubernetes"
+categories: ["kubernetes"]
 featured: true
 image: "https://images.unsplash.com/photo-xxx"
 lang: es
@@ -109,91 +88,25 @@ More content...
 ```
 src/
 ├── components/
-│   ├── animations/          # GSAP animation components
-│   │   ├── AnimatedCounter.astro
-│   │   ├── Card3D.astro
-│   │   ├── SkillBar.astro
-│   │   ├── Timeline.astro
-│   │   └── TypingEffect.astro
-│   ├── blog/                # Blog-specific components
-│   │   ├── PostCard.astro
-│   │   ├── PostHeader.astro
-│   │   ├── ReadingProgress.astro
-│   │   ├── ScrollAnimations.astro
-│   │   ├── TableOfContents.astro
-│   │   └── ViewTracker.astro
-│   ├── interactive/         # Interactive D1-powered components
-│   │   ├── CommentsSection.astro
-│   │   ├── LikeButton.astro
-│   │   └── NewsletterForm.astro
-│   └── layout/              # Layout components
-│       ├── Header.astro
-│       ├── Footer.astro
-│       └── Sidebar.astro
-├── content/
-│   └── blog/                # Blog posts (Markdown)
-│       ├── en/              # English posts
-│       └── *.md             # Spanish posts (default)
+│   ├── blog/       # Post rows, article header, table of contents, related posts
+│   ├── effects/    # Reading progress, view tracker
+│   ├── layout/     # Header, footer, topic navigation
+│   ├── projects/   # Project cards
+│   ├── ui/         # Comments, newsletter, archive tabs
+│   └── views/      # Full pages shared by both languages
+├── content/        # blog/es, blog/en and projects
+├── i18n/           # Translations and URL helpers
 ├── layouts/
-│   ├── BaseLayout.astro
-│   └── BlogLayout.astro
-├── lib/
-│   └── constants.ts         # Site configuration
-├── pages/
-│   ├── blog/
-│   ├── category/
-│   └── en/                  # English routes
-└── styles/
-    └── global.css
-functions/
-└── api/                     # Cloudflare Pages Functions (D1)
-    ├── views.ts
-    ├── likes.ts
-    ├── comments.ts
-    ├── stats.ts             # Aggregated stats (likes + comments)
-    ├── newsletter.ts
-    └── contact.ts
+├── lib/            # Site configuration and helpers
+├── pages/          # Routes: es/ and en/
+├── scripts/        # Client-side code
+└── styles/global.css
+functions/          # Cloudflare Pages middleware and D1 API
+scripts/            # Validation, smoke tests and image generation
 ```
 
----
-
-## Configuration
-
-### Site Configuration (`src/lib/constants.ts`)
-
-```typescript
-export const SITE = {
-  name: "labjp.xyz",
-  url: "https://labjp.xyz",
-  author: "Jean Paul López",
-  email: "contact@labjp.xyz",
-  // ...
-};
-
-export const STATS = {
-  yearsExperience: 9,
-  certifications: 6,
-  projectsDelivered: 50,
-  communitySpeaks: 20,
-};
-
-export const SKILLS = [
-  { name: "Kubernetes", level: 95 },
-  { name: "OpenShift", level: 95 },
-  // ...
-];
-
-export const CAREER_TIMELINE = [
-  {
-    year: "2022 - Present",
-    title: "Senior Consultant",
-    company: "Red Hat",
-    description: "...",
-    current: true,
-  },
-  // ...
-];
-```
+Site configuration (name, URL, author, social links) lives in
+`src/lib/constants.ts`.
 
 ---
 
@@ -215,10 +128,9 @@ npm run preview
 
 ## Deployment
 
-```bash
-# Deploy to Cloudflare Pages
-npx wrangler pages deploy dist --project-name=labjp-blog
-```
+`.github/workflows/deploy.yml` publishes every branch as a preview. `main` goes
+to a `staging` preview first and reaches production only if
+`scripts/check-deployment.sh` passes there; production is checked again after.
 
 ### D1 Database Setup
 
@@ -234,7 +146,8 @@ The D1 database tables are auto-created on first API call. Tables:
 
 Every pull request against `main` (including Dependabot updates) goes through
 `.github/workflows/pr-review.yml`: a technical gate (build, lint, `astro
-check`, dependency audit, article validation, dead-link check) runs first,
+check`, dependency audit, article validation, dead-link check, browser smoke
+test) runs first,
 then Claude Code reviews the diff for real bugs, security issues, and
 functional regressions. Only if both pass does the workflow approve and
 squash-merge the PR automatically; any blocking finding leaves a comment and
@@ -245,6 +158,20 @@ introduces compared to `main` (`scripts/audit-new-advisories.mjs`), so a new
 advisory in a transitive dependency does not block every open PR. The Node.js
 version for local work and CI lives in `.nvmrc`.
 
+The smoke test (`scripts/smoke-test.mjs`) serves the build with its Functions
+and a local D1, then drives a real browser through the main pages on mobile and
+desktop: JavaScript and CSP errors, overflow, theme, search, menu and API. To
+run it locally:
+
+```bash
+npx wrangler d1 execute blog-analytics --local --file schema.sql
+npx wrangler pages dev dist --port 8788
+node scripts/smoke-test.mjs http://127.0.0.1:8788
+```
+
+Dependabot waits 7 days before proposing a new version (30 for npm majors);
+security fixes do not wait.
+
 Dependabot PRs only receive *Dependabot secrets*, so `CLAUDE_CODE_OAUTH_TOKEN`
 and `PR_MERGE_PAT` must exist there as well as in the Actions secrets.
 
@@ -254,7 +181,7 @@ and `PR_MERGE_PAT` must exist there as well as in the Actions secrets.
 
 The blog supports Spanish (default) and English:
 
-- Spanish posts: `src/content/blog/*.md`
+- Spanish posts: `src/content/blog/es/*.md`
 - English posts: `src/content/blog/en/*.md`
 
 Automatic language detection based on visitor country (via Cloudflare `CF-IPCountry` header).

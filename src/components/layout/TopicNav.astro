@@ -1,0 +1,33 @@
+---
+import { CATEGORIES } from "@/lib/constants";
+import { getLocalizedPath, useTranslations, type Lang } from "@/i18n";
+
+interface Props {
+  lang: Lang;
+  current?: string;
+}
+
+const { lang, current } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<nav aria-label={t("nav.topics")}>
+  <ul class="-mx-2 flex flex-wrap gap-x-2" role="list">
+    {CATEGORIES.map(({ id }) => (
+      <li>
+        <a
+          href={getLocalizedPath(`/category/${id}`, lang)}
+          aria-current={current === id ? "page" : undefined}
+          class:list={[
+            "block px-2 py-2 text-sm underline-offset-8 transition-colors hover:text-foreground",
+            current === id
+              ? "text-foreground underline decoration-primary decoration-2"
+              : "text-muted-foreground",
+          ]}
+        >
+          {t(`cat.${id}`)}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

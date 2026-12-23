@@ -231,6 +231,19 @@ jobs:
       - name: Check internal links
         run: node scripts/check-dist-links.mjs dist
 
+      # Un build en verde no garantiza que la página funcione. Levanta el sitio
+      # con sus Functions y una D1 local, y lo recorre con un navegador real.
+      - name: Browser smoke test
+        run: |
+          set -euo pipefail
+          npx wrangler d1 execute blog-analytics --local --file schema.sql
+          npx wrangler pages dev dist --port 8788 > wrangler-dev.log 2>&1 &
+          for _ in $(seq 60); do
+            curl -sf -o /dev/null http://127.0.0.1:8788/es/ && break
+            sleep 1
+          done
+          node scripts/smoke-test.mjs http://127.0.0.1:8788 || { tail -50 wrangler-dev.log; exit 1; }
+
   # ---------------------------------------------------------------------------
   # Revisión con IA + aprobación + merge. Solo corre si `gate` terminó en verde.
   # ---------------------------------------------------------------------------

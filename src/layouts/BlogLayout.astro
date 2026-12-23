@@ -77,7 +77,6 @@ const jsonLd = {
   image={image}
   type="article"
   publishedTime={pubDate.toISOString()}
-  showCategories={false}
   lang={lang}
   hasTranslation={hasTranslation}
 >
@@ -87,10 +86,10 @@ const jsonLd = {
   <!-- Reading Progress Bar -->
   <ReadingProgress />
 
-  <div class="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8 lg:py-14">
     <div class:list={[
-      "grid gap-8",
-      hasToC ? "lg:grid-cols-[1fr_220px]" : ""
+      "grid grid-cols-[minmax(0,44rem)] justify-center gap-12",
+      hasToC && "lg:grid-cols-[minmax(0,44rem)_12rem] lg:justify-between"
     ]}>
       <article class="min-w-0">
         <PostHeader
@@ -104,7 +103,7 @@ const jsonLd = {
         />
 
         {image && (
-          <div class="mx-auto my-8 aspect-video w-full overflow-hidden rounded-sm border border-border/70">
+          <div class="my-8 aspect-video w-full overflow-hidden rounded-md bg-muted">
             <img
               src={getThumbnailUrl(image, THUMBNAIL_SIZES.hero)}
               alt={title}

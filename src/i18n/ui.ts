@@ -74,7 +74,7 @@ export const ui = {
       "Artículos sobre Kubernetes, DevOps, IA y Cloud Native directamente en tu inbox.",
     "sidebar.email": "tu@email.com",
     "sidebar.subscribe": "Suscribirme",
-    "sidebar.orFollow": "O sigue via",
+    "sidebar.orFollow": "O sigue vía",
     "sidebar.categories": "Categorías",
     "sidebar.social": "Social",
     "sidebar.trending": "Tendencias",
@@ -166,7 +166,7 @@ export const ui = {
     "subscribe.error": "Error al suscribirse. Intenta de nuevo.",
     "subscribe.invalid": "Por favor ingresa un email válido",
     "subscribe.close": "Cerrar suscripción",
-    "subscribe.orFollow": "O sigue via",
+    "subscribe.orFollow": "O sigue vía",
 
     // Table of Contents
     "toc.title": "En este artículo",

@@ -3,12 +3,6 @@
  * so every card/hero using the same visual size requests the same image.
  */
 export const THUMBNAIL_SIZES = {
-  /** Small card thumbnail (rendered ~96x64, e.g. post list rows) */
-  card: { width: 192, height: 128 },
-  /** Sidebar thumbnail (rendered ~320x180, e.g. popular posts) */
-  sidebar: { width: 640, height: 360 },
-  /** Related-post grid thumbnail (rendered ~400x225) */
-  related: { width: 800, height: 450 },
   /** Full-width hero image (rendered up to ~800x450 at max-w-4xl) */
   hero: { width: 1600, height: 900 },
 } as const;

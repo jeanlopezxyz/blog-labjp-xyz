@@ -30,13 +30,7 @@ export const CONTENT_REPO = "https://github.com/jeanlopezxyz/blog-labjp-xyz" as 
 
 export const RSS_URL = "/rss.xml" as const;
 
-export const TERMINAL = {
-  user: "jeanlopezxyz",
-  host: "labjp",
-} as const;
-
 export const NAV_ITEMS = [
-  { key: "nav.home", href: "/" },
   { key: "nav.archive", href: "/blog" },
   { key: "nav.about", href: "/about" },
 ] as const;

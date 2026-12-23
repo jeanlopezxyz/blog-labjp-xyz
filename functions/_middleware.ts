@@ -179,9 +179,21 @@ export const onRequest: PagesFunction<Env> = async (context) => {
         "Cache-Control",
         "public, max-age=0, s-maxage=300, must-revalidate",
       );
+      // A 304 would pair the browser's cached body (old nonces) with this
+      // response's new CSP nonce, blocking every inline script on revisits.
+      newResponse.headers.delete("ETag");
     }
 
     return newResponse;
+  };
+
+  // Pages cached before the ETag was dropped still revalidate with it.
+  const nextPage = (): Promise<Response> => {
+    if (url.pathname.includes(".")) return next();
+    const headers = new Headers(request.headers);
+    headers.delete("If-None-Match");
+    headers.delete("If-Modified-Since");
+    return next(new Request(request, { headers }));
   };
 
   // API routes: skip language redirect (they have their own CORS handling)
@@ -210,7 +222,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     url.pathname.startsWith("/_") ||
     url.pathname.includes(".") // Static assets
   ) {
-    const response = await next();
+    const response = await nextPage();
     return addSecurityHeaders(response);
   }
 
@@ -248,6 +260,6 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     });
   }
 
-  const response = await next();
+  const response = await nextPage();
   return addSecurityHeaders(response);
 };

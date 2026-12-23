@@ -14,7 +14,6 @@ interface Props {
   type?: "website" | "article";
   publishedTime?: string;
   currentCategory?: string;
-  showCategories?: boolean;
   lang?: Lang;
   keywords?: string[];
   /** Set to false when this page has no counterpart in the other language, to avoid emitting a hreflang link to a 404. */
@@ -220,8 +219,8 @@ const personSchema = {
     <link rel="canonical" href={canonical} />
 
     <!-- Mobile & PWA Meta Tags -->
-    <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1c23" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f141a" media="(prefers-color-scheme: dark)" />
     <meta name="msapplication-TileColor" content="#22c55e" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -299,7 +298,7 @@ const personSchema = {
     top: -40px;
     left: 0;
     background: var(--color-primary);
-    color: white;
+    color: var(--color-primary-foreground);
     padding: 8px 16px;
     z-index: 100;
     transition: top 0.3s;
