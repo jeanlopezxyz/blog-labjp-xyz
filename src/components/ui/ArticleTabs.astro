@@ -1,19 +1,44 @@
 ---
-import { useTranslations, type Lang } from "@/i18n";
+import { Icon } from "astro-icon/components";
+import { useTranslations, defaultLang, type Lang } from "@/i18n";
 
 interface Props {
-  lang: Lang;
+  activeTab?: "latest" | "top";
+  lang?: Lang;
 }
 
-const { lang } = Astro.props;
+const { activeTab = "latest", lang = defaultLang } = Astro.props;
 const t = useTranslations(lang);
-const tabClass =
-  "py-2 text-sm text-muted-foreground underline-offset-8 transition-colors hover:text-foreground aria-pressed:text-foreground aria-pressed:underline aria-pressed:decoration-primary aria-pressed:decoration-2";
 ---
 
-<div class="flex gap-6" id="article-tabs">
-  <button type="button" data-tab="latest" aria-pressed="true" class={tabClass}>{t("home.latest")}</button>
-  <button type="button" data-tab="top" aria-pressed="false" class={tabClass}>{t("stats.mostViewed")}</button>
+<div class="flex items-center justify-between mb-6">
+  <div class="flex items-center gap-4" id="article-tabs">
+    <button
+      type="button"
+      data-tab="latest"
+      aria-pressed={activeTab === "latest"}
+      class="text-sm font-medium transition-colors pb-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground"
+    >
+      {t('home.latest')}
+    </button>
+    <button
+      type="button"
+      data-tab="top"
+      aria-pressed={activeTab === "top"}
+      class="text-sm font-medium transition-colors pb-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground"
+    >
+      {t('home.popular')}
+    </button>
+  </div>
+
+  <button
+    type="button"
+    class="text-muted-foreground hover:text-foreground transition-colors"
+    aria-label={t('nav.search')}
+    id="search-toggle"
+  >
+    <Icon name="mdi:magnify" class="w-5 h-5" />
+  </button>
 </div>
 
 <script>
@@ -32,6 +57,10 @@ const tabClass =
   }
 
   function initArticleTabs() {
+    document.getElementById("search-toggle")?.addEventListener("click", () => {
+      document.getElementById("search-button")?.click();
+    });
+
     const tabs = document.getElementById("article-tabs");
     const list = document.getElementById("articles-list");
     if (!tabs || !list) return;

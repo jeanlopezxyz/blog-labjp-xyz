@@ -9,14 +9,13 @@ interface Props {
   lang?: Lang;
   hasTranslation?: boolean;
   noindex?: boolean;
-  currentCategory?: string;
 }
 
-const { title, description, image, lang, hasTranslation, noindex, currentCategory } = Astro.props;
+const { title, description, image, lang, hasTranslation, noindex } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} image={image} currentCategory={currentCategory} lang={lang} hasTranslation={hasTranslation} noindex={noindex}>
-  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8 lg:py-14">
+<BaseLayout title={title} description={description} image={image} showCategories={false} lang={lang} hasTranslation={hasTranslation} noindex={noindex}>
+  <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
     <slot />
   </div>
 </BaseLayout>

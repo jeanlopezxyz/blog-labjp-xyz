@@ -4,8 +4,8 @@
  * Header section for blog posts with title, meta, and social actions
  */
 import { Icon } from "astro-icon/components";
-import { formatDate, keepDatesTogether, getTwitterShareUrl, getLinkedInShareUrl, getFullBlogPostUrl } from "@/lib/utils";
-import { CONTENT_REPO } from "@/lib/constants";
+import { formatDate, getTwitterShareUrl, getLinkedInShareUrl, getFullBlogPostUrl } from "@/lib/utils";
+import { CONTENT_REPO, SITE } from "@/lib/constants";
 import { useTranslations, defaultLang } from "@/i18n";
 import type { WithLang } from "@/lib/types";
 
@@ -26,27 +26,29 @@ const editUrl = `${CONTENT_REPO}/edit/main/src/content/blog/${lang}/${slug}.md`;
 ---
 
 <header class="mb-8" aria-labelledby="post-title">
-  <h1 id="post-title" class="text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
-    {keepDatesTogether(title)}
+  <h1 id="post-title" class="text-2xl md:text-3xl font-bold tracking-tight mb-3">
+    {title}
   </h1>
 
   <!-- Description -->
-  <p class="mt-4 text-lg leading-relaxed text-muted-foreground">
+  <p class="text-muted-foreground text-base leading-relaxed mb-6">
     {description}
   </p>
 
-  <div class="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-    <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+  <div class="mb-4 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground">
+    <span><span class="text-primary">author=</span>{SITE.author}</span>
+    <time datetime={pubDate.toISOString()}><span class="text-primary">published=</span>{formatDate(pubDate, lang)}</time>
+    <span><span class="text-primary">read=</span>{readingTime} {t('blog.readingTime')}</span>
     {wasUpdated && (
-      <span>
-        {t('post.updated')}: <time datetime={updatedDate!.toISOString()}>{formatDate(updatedDate!, lang)}</time>
-      </span>
+      <span><span class="text-primary">updated=</span>{formatDate(updatedDate!, lang)}</span>
     )}
-    <span>{readingTime} {t('blog.readingTime')}</span>
   </div>
 
+  <!-- Divider Top -->
+  <hr class="border-border mb-4" aria-hidden="true" />
+
   <!-- Social Actions -->
-  <nav class="mt-5 flex min-h-8 items-center gap-6 text-muted-foreground leading-none" aria-label={t('post.articleActions')} data-post-header-stats={slug}>
+  <nav class="flex min-h-8 items-center gap-6 text-muted-foreground leading-none" aria-label={t('post.articleActions')} data-post-header-stats={slug}>
     <button
       type="button"
       class="like-btn inline-flex min-h-11 items-center gap-1.5 -my-2.5 hover:text-red-500 transition-colors text-sm"
@@ -78,6 +80,7 @@ const editUrl = `${CONTENT_REPO}/edit/main/src/content/blog/${lang}/${slug}.md`;
       aria-label={t('post.editOnGithub')}
     >
       <Icon name="mdi:pencil-outline" class="w-5 h-5" aria-hidden="true" />
+      <span class="hidden sm:inline">{t('post.editOnGithub')}</span>
     </a>
 
     <div class="relative" data-share-menu>
@@ -90,6 +93,7 @@ const editUrl = `${CONTENT_REPO}/edit/main/src/content/blog/${lang}/${slug}.md`;
         data-share-toggle
       >
         <Icon name="mdi:share-outline" class="w-5 h-5" aria-hidden="true" />
+        <span>{t('post.share')}</span>
       </button>
 
       <div
@@ -132,6 +136,9 @@ const editUrl = `${CONTENT_REPO}/edit/main/src/content/blog/${lang}/${slug}.md`;
       </div>
     </div>
   </nav>
+
+  <!-- Divider Bottom -->
+  <hr class="border-border mt-4" aria-hidden="true" />
 </header>
 
 <script>

@@ -28,42 +28,42 @@
 
 @layer base {
   :root {
-    /* Claro: papel frío, verde oscuro para que los enlaces lleguen a AA. */
-    --background: 210 20% 99%;
-    --foreground: 215 28% 14%;
+    /* Light theme - Green accent */
+    --background: 210 20% 96%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 215 28% 14%;
-    --primary: 152 64% 25%;
+    --card-foreground: 222 47% 11%;
+    --primary: 142 71% 45%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 212 20% 95%;
-    --secondary-foreground: 215 28% 14%;
-    --muted: 212 20% 95%;
-    --muted-foreground: 215 13% 38%;
-    --accent: 212 20% 95%;
-    --accent-foreground: 215 28% 14%;
-    --border: 212 18% 87%;
-    --input: 212 14% 56%;
-    --ring: 152 64% 25%;
+    --secondary: 210 40% 94%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 210 40% 94%;
+    --accent-foreground: 222 47% 11%;
+    --border: 214 32% 65%;
+    --input: 214 32% 65%;
+    --ring: 142 71% 45%;
     --radius: 0.5rem;
   }
 
   .dark {
-    /* Oscuro: azul de medianoche; el verde sólo marca lo que se puede pulsar. */
-    --background: 214 28% 8%;
-    --foreground: 212 24% 88%;
-    --card: 214 25% 11%;
-    --card-foreground: 212 24% 88%;
-    --primary: 147 48% 58%;
-    --primary-foreground: 214 28% 8%;
-    --secondary: 214 22% 14%;
-    --secondary-foreground: 212 24% 88%;
-    --muted: 214 22% 14%;
-    --muted-foreground: 213 13% 64%;
-    --accent: 214 22% 14%;
-    --accent-foreground: 212 24% 88%;
-    --border: 214 19% 18%;
-    --input: 214 12% 42%;
-    --ring: 147 48% 58%;
+    /* Dark theme - Sober dark gray with green accent */
+    --background: 230 15% 12%;
+    --foreground: 210 40% 96%;
+    --card: 230 15% 16%;
+    --card-foreground: 210 40% 96%;
+    --primary: 142 71% 45%;
+    --primary-foreground: 230 15% 8%;
+    --secondary: 230 12% 20%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 230 12% 18%;
+    --muted-foreground: 215 15% 60%;
+    --accent: 230 12% 22%;
+    --accent-foreground: 210 40% 96%;
+    --border: 230 10% 28%;
+    --input: 230 12% 25%;
+    --ring: 142 71% 45%;
   }
 }
 
@@ -110,9 +110,22 @@
   }
 }
 
+/* Hero/list page identity */
 @layer components {
   .page-content {
     position: relative;
+  }
+
+  .terminal-panel {
+    @apply border-none bg-transparent;
+  }
+
+  .terminal-card {
+    @apply border-none bg-transparent;
+  }
+
+  .terminal-card:hover {
+    @apply bg-transparent;
   }
 }
 
@@ -129,70 +142,147 @@
   }
 }
 
-/* Cuerpo de los artículos */
+/* Prose styling for blog - Clean & Professional */
 .prose {
-  @apply max-w-none text-[1.0625rem] leading-[1.75] text-foreground;
-  overflow-wrap: break-word;
+  @apply max-w-none text-foreground;
+  text-align: left;
 }
 
 .prose h1, .prose h2, .prose h3, .prose h4 {
-  @apply font-semibold leading-snug tracking-tight text-balance;
-  /* La cabecera fija (4rem) taparía el título al saltar desde el índice. */
-  scroll-margin-top: 5.5rem;
+  text-align: left;
+  /* The sticky header would otherwise cover the heading when jumping here
+     from the TOC or a #hash link: ~56px (h-14) below the xl breakpoint,
+     ~64px (h-16) from lg, plus the category bar (~40px) from xl up. */
+  scroll-margin-top: 4.5rem;
 }
 
-.prose h1 { @apply mt-12 mb-4 text-3xl; }
-.prose h2 { @apply mt-14 mb-4 text-2xl; }
-.prose h3 { @apply mt-10 mb-3 text-xl; }
-.prose h4 { @apply mt-8 mb-2 text-lg; }
+@media (min-width: 1280px) {
+  .prose h1, .prose h2, .prose h3, .prose h4 {
+    scroll-margin-top: 7rem;
+  }
+}
 
-.prose p { @apply mb-5; }
+.prose h1 {
+  @apply text-3xl font-bold tracking-tight mt-8 mb-4;
+}
+
+.prose h2 {
+  @apply text-xl sm:text-2xl font-bold tracking-tight mt-10 mb-5;
+  @apply border-b border-border pb-3;
+}
+
+.prose h2::before {
+  content: "## ";
+  @apply font-mono text-primary;
+}
+
+.prose h3 {
+  @apply text-lg font-semibold tracking-tight mt-8 mb-4;
+  @apply text-primary;
+}
+
+.prose h3::before {
+  content: "### ";
+  @apply font-mono text-primary/70;
+}
+
+.prose h4 {
+  @apply text-lg font-semibold mt-6 mb-3;
+}
+
+.prose p {
+  @apply leading-6 mb-4 text-foreground;
+}
 
 .prose a {
-  @apply text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary;
+  @apply text-primary font-medium no-underline;
+  @apply hover:underline hover:underline-offset-4 transition-all;
 }
 
-.prose strong { @apply font-semibold; }
+.prose strong {
+  @apply font-semibold text-foreground;
+}
 
-.prose ul, .prose ol { @apply my-5 space-y-2 pl-6; }
-.prose ul { @apply list-disc; }
-.prose ol { @apply list-decimal; }
-.prose li { @apply pl-1; }
-.prose li::marker { @apply text-muted-foreground; }
-.prose li > ul, .prose li > ol { @apply mt-2 mb-0; }
+.prose ul, .prose ol {
+  @apply my-4 ml-0 pl-6 space-y-1.5;
+  text-align: left;
+}
+
+.prose ul {
+  @apply list-none;
+}
+
+.prose ul > li {
+  @apply relative pl-5;
+}
+
+.prose ul > li::before {
+  content: "▸";
+  @apply absolute left-0 text-primary font-bold;
+}
+
+.prose ol {
+  @apply list-decimal;
+}
+
+.prose ol > li {
+  @apply pl-2;
+}
+
+.prose ol > li::marker {
+  @apply text-primary font-semibold;
+}
+
+.prose li {
+  @apply text-foreground leading-relaxed;
+}
+
+.prose li > ul, .prose li > ol {
+  @apply mt-2 mb-0;
+}
 
 .prose blockquote {
-  @apply my-8 border-l-2 border-border pl-5 text-muted-foreground;
+  @apply my-6 border-l-4 border-primary/60 pl-5 py-1;
+  @apply bg-muted/30 rounded-r-lg pr-4;
+  @apply text-foreground/80 not-italic;
+  text-align: left;
 }
 
-.prose blockquote p { @apply mb-0; }
-.prose blockquote p + p { @apply mt-4; }
+.prose blockquote p {
+  @apply mb-0;
+}
 
 .prose code {
-  @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[0.875em];
+  @apply rounded bg-muted/80 px-1.5 py-0.5 font-mono text-sm;
+  @apply text-primary;
 }
 
 /* Code block container with header */
 .prose .code-block {
-  @apply my-8 overflow-hidden rounded-md border border-border bg-[#0d1117];
+  @apply my-8 rounded-xl overflow-hidden;
+  @apply bg-[#0d1117];
+  @apply shadow-xl shadow-black/25;
 }
 
 .prose .code-header {
   @apply flex items-center justify-between px-4 py-2;
-  @apply border-b border-white/10;
+  @apply bg-[#161b22] border-b border-border/30;
 }
 
 .prose .code-lang {
-  @apply font-mono text-xs text-[#9198a1];
+  @apply text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider;
 }
 
 .prose .code-copy {
   @apply flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs;
-  @apply cursor-pointer bg-transparent text-[#9198a1] transition-colors hover:bg-white/10 hover:text-white;
+  @apply bg-transparent text-muted-foreground;
+  @apply hover:bg-white/10 hover:text-foreground;
+  @apply transition-all duration-200 cursor-pointer;
+  @apply border border-transparent hover:border-border/50;
 }
 
 .prose .code-copy.copied {
-  @apply text-[#7ee2a8];
+  @apply text-primary;
 }
 
 .prose pre {
@@ -205,7 +295,8 @@
 
 /* Fallback for pre without wrapper */
 .prose > pre {
-  @apply my-8 rounded-md;
+  @apply my-8 rounded-xl;
+  @apply shadow-xl shadow-black/25;
 }
 
 .prose pre code {
@@ -215,7 +306,8 @@
 }
 
 .prose img {
-  @apply mx-auto my-8 rounded-md;
+  @apply rounded-xl shadow-xl shadow-black/20;
+  @apply my-8 mx-auto;
 }
 
 .prose img + em {
@@ -224,20 +316,38 @@
 }
 
 .prose hr {
-  @apply my-12 border-t border-border;
+  @apply my-12 border-t border-border/50;
 }
 
 .prose table {
-  @apply my-8 block w-full overflow-x-auto text-left text-[0.9375rem] leading-relaxed;
-  border-collapse: collapse;
+  @apply w-full my-8 text-sm;
+  @apply rounded-xl overflow-hidden;
+  @apply shadow-xl shadow-black/20;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.prose thead {
+  @apply bg-muted/50;
 }
 
 .prose th {
-  @apply border-b border-border py-3 pr-6 align-bottom font-semibold;
+  @apply px-4 py-3 font-semibold text-foreground;
+  @apply border-b border-border/50;
 }
 
 .prose td {
-  @apply border-b border-border py-3 pr-6 align-top;
+  @apply px-4 py-3 text-foreground;
+  @apply border-b border-border/30;
+}
+
+.prose tbody tr:last-child td {
+  @apply border-b-0;
+}
+
+.prose tbody tr:hover {
+  @apply bg-muted/20;
 }
 
 /* Scrollbar */
@@ -246,11 +356,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-background;
+  @apply bg-muted;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-border rounded-full border-2 border-background;
+  @apply bg-border rounded-full border-2 border-muted;
 }
 
 ::-webkit-scrollbar-thumb:hover {
