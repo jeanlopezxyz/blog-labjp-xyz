@@ -1,12 +1,17 @@
 ---
-/** Listado de una categoría, compartido por ambos idiomas. */
-import PageLayout from "@/layouts/PageLayout.astro";
+/**
+ * CategoryPage Component
+ * Shared category listing page for both languages
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import FeaturedPost from "@/components/blog/FeaturedPost.astro";
 import PostCardHorizontal from "@/components/blog/PostCardHorizontal.astro";
-import TopicNav from "@/components/layout/TopicNav.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import { Icon } from "astro-icon/components";
 import { getCollection } from "astro:content";
-import { calculateReadingTime } from "@/lib/utils";
-import { useTranslations, isPostForLang, getLocalizedPath, type Lang } from "@/i18n";
+import { calculateReadingTime, getCategoryInfo } from "@/lib/utils";
 import type { CategoryId } from "@/lib/constants";
+import { useTranslations, isPostForLang, getLocalizedPath, type Lang } from "@/i18n";
 
 interface Props {
   lang: Lang;
@@ -15,46 +20,100 @@ interface Props {
 
 const { lang, category } = Astro.props;
 const t = useTranslations(lang);
+const homePath = getLocalizedPath("/", lang);
+
+const { color, icon } = getCategoryInfo(category);
 const label = t(`cat.${category}`);
 
-const posts = (await getCollection("blog", ({ id, data }) =>
-  !data.draft && data.categories.includes(category) && isPostForLang(id, lang)
-)).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = (await getCollection("blog", ({ id, data }) => {
+  if (data.draft) return false;
+  // Check if the post has this category in its categories array
+  if (!data.categories?.some((item) => item === category)) return false;
+  return isPostForLang(id, lang);
+})).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const featuredPost = posts[0];
+const otherPosts = posts.slice(1);
+
 ---
 
-<PageLayout
+<BaseLayout
   title={label}
-  description={`${t("cat.articlesAbout")} ${label}`}
+  description={`${t('cat.articlesAbout')} ${label}`}
   currentCategory={category}
   lang={lang}
 >
-  <header class="mb-6">
-    <h1 class="text-3xl font-semibold tracking-tight">{label}</h1>
-    <p class="mt-2 text-muted-foreground">
-      {posts.length} {posts.length === 1 ? t("blog.article") : t("blog.articles")}
-    </p>
-  </header>
+  <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <div class="lg:grid lg:grid-cols-[1fr_280px] lg:gap-16">
+      <div>
+        <header class="mb-8">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center" style={`background: ${color}15`}>
+              <Icon name={icon} class="w-6 h-6" style={`color: ${color}`} />
+            </div>
+            <div>
+              <h1 class="text-2xl font-bold text-foreground">{label}</h1>
+              <p class="text-sm text-muted-foreground">
+                {posts.length} {posts.length === 1 ? t('blog.article') : t('blog.articles')}
+              </p>
+            </div>
+          </div>
+        </header>
 
-  <TopicNav lang={lang} current={category} />
+        {posts.length > 0 ? (
+          <>
+            {featuredPost && (
+              <section class="mb-8">
+                <FeaturedPost
+                  title={featuredPost.data.title}
+                  description={featuredPost.data.description}
+                  pubDate={featuredPost.data.pubDate}
+                  slug={featuredPost.id}
+                  body={featuredPost.body}
+                  image={featuredPost.data.image}
+                  lang={lang}
+                />
+              </section>
+            )}
 
-  <div class="mt-4 border-t border-border pt-4">
-    {posts.map((post) => (
-      <PostCardHorizontal
-        title={post.data.title}
-        description={post.data.description}
-        pubDate={post.data.pubDate}
-        slug={post.id}
-        readingTime={calculateReadingTime(post.body ?? "")}
-        lang={lang}
-      />
-    ))}
-    {posts.length === 0 && (
-      <div class="py-12">
-        <p class="text-muted-foreground">{t("cat.noArticlesYet")} {label}.</p>
-        <a href={getLocalizedPath("/blog", lang)} class="mt-4 inline-block py-2 font-medium text-primary underline-offset-4 hover:underline">
-          {t("home.viewAllArticles")}
-        </a>
+            {/* All posts from this category displayed as cards */}
+            {otherPosts.length > 0 && (
+              <section class="mt-2">
+                {otherPosts.map((post) => (
+                  <PostCardHorizontal
+                    title={post.data.title}
+                    description={post.data.description}
+                    pubDate={post.data.pubDate}
+                    slug={post.id}
+                    image={post.data.image}
+                    readingTime={calculateReadingTime(post.body ?? "")}
+                    lang={lang}
+                  />
+                ))}
+              </section>
+            )}
+          </>
+        ) : (
+          <div class="text-center py-16">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={`background: ${color}15`}>
+              <Icon name={icon} class="w-8 h-8" style={`color: ${color}`} />
+            </div>
+            <h2 class="text-lg font-semibold text-foreground mb-2">{t('cat.noArticles')}</h2>
+            <p class="text-muted-foreground mb-6">
+              {t('cat.noArticlesYet')} {label.toLowerCase()}.
+            </p>
+            <a href={homePath} class="text-sm font-medium text-primary hover:underline">
+              {t('cat.backHome')}
+            </a>
+          </div>
+        )}
       </div>
-    )}
+
+      <div class="hidden lg:block">
+        <div class="sticky top-24">
+          <Sidebar lang={lang} currentCategory={category} />
+        </div>
+      </div>
+    </div>
   </div>
-</PageLayout>
+</BaseLayout>

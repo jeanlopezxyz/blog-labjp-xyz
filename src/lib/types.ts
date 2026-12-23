@@ -42,6 +42,17 @@ export interface WithLang {
   lang?: Lang;
 }
 
+/** Props for social action components */
+export interface SocialActionsProps extends WithLang {
+  postId: string;
+  postTitle: string;
+  postSlug: string;
+  showComments?: boolean;
+  size?: 'sm' | 'md';
+  variant?: 'inline' | 'centered' | 'spread';
+  class?: string;
+}
+
 // ============================================
 // API Types
 // ============================================

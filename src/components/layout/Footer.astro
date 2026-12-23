@@ -19,13 +19,13 @@ const socialLinks = [
 ];
 ---
 
-<footer class="mt-10 border-t border-border py-8" role="contentinfo">
-  <div class="mx-auto max-w-5xl px-5 sm:px-8">
+<footer class="bg-card/50 py-6" role="contentinfo">
+  <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <a href={getLocalizedPath("/", lang)} class="flex items-center gap-1.5 sm:gap-2" aria-label={t('footer.goHome')}>
-          <span class="font-mono font-bold text-lg text-primary">&gt;_</span>
-          <span class="font-semibold text-foreground text-base">{SITE.name}</span>
+          <span class="font-mono font-bold text-lg sm:text-xl text-primary">&gt;_</span>
+          <span class="font-semibold text-foreground text-base sm:text-lg">{SITE.name}</span>
         </a>
         <span class="text-muted-foreground text-sm">© {currentYear}</span>
       </div>
@@ -38,10 +38,10 @@ const socialLinks = [
                 href={href}
                 target={href.startsWith("http") ? "_blank" : undefined}
                 rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-                class="flex items-center justify-center w-10 h-10 text-muted-foreground hover:text-foreground rounded-md transition-colors"
+                class="flex items-center justify-center w-10 h-10 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                 aria-label={label}
               >
-                <Icon name={icon} class="w-5 h-5" aria-hidden="true" />
+                <Icon name={icon} class="w-6 h-6" aria-hidden="true" />
               </a>
             </li>
           ))}

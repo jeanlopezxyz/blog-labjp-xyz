@@ -1,40 +1,96 @@
 ---
-/** Fila de la bitácora: fecha al margen, título y descripción. */
-import { formatShortDate, getBlogPostUrl, keepDatesTogether } from "@/lib/utils";
-import { useTranslations, normalizeSlug, type Lang } from "@/i18n";
+/**
+ * PostCardHorizontal Component
+ * Horizontal post card with image and social actions
+ * Accessible with proper alt text and keyboard support
+ */
+import { formatShortDate, getBlogPostUrl } from "@/lib/utils";
+import { getThumbnailUrl, THUMBNAIL_SIZES } from "@/lib/images";
+import { useTranslations, defaultLang, normalizeSlug, slugToPostId, type Lang } from "@/i18n";
+import SocialActions from "@/components/ui/SocialActions.astro";
 
 interface Props {
   title: string;
   description: string;
   pubDate: Date;
   slug: string;
-  readingTime: number;
-  lang: Lang;
-  headingLevel?: "h2" | "h3";
+  image?: string;
+  readingTime?: number;
+  lang?: Lang;
+  showSocialActions?: boolean;
 }
 
-const { title, description, pubDate, slug, readingTime, lang, headingLevel: Heading = "h2" } = Astro.props;
+const {
+  title,
+  description,
+  pubDate,
+  slug,
+  image,
+  readingTime,
+  lang = defaultLang,
+  showSocialActions = true
+} = Astro.props;
+
 const t = useTranslations(lang);
+const cleanSlug = normalizeSlug(slug);
+const postUrl = getBlogPostUrl(slug, lang);
+const postId = slugToPostId(slug);
 ---
 
 <article
-  class="group relative grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[7rem_minmax(0,1fr)]"
+  class="group py-3 border-b border-border/50 transition-colors duration-300 focus-within:ring-2 focus-within:ring-primary/20"
   data-date={pubDate.toISOString()}
-  data-post-slug={normalizeSlug(slug)}
+  data-post-slug={cleanSlug}
+  data-post-id={postId}
 >
-  <div class="flex gap-4 text-sm leading-7 text-muted-foreground sm:block">
-    <time class="block tabular-nums" datetime={pubDate.toISOString()}>{formatShortDate(pubDate, lang)}</time>
-    <span class="block">{readingTime} {t("blog.min")}</span>
-  </div>
-  <div class="max-w-[42rem]">
-    <Heading class="text-lg font-semibold leading-7 tracking-tight text-balance">
-      <a
-        href={getBlogPostUrl(slug, lang)}
-        class="transition-colors after:absolute after:inset-0 group-hover:text-primary"
-      >
-        {keepDatesTogether(title)}
+  <div class="flex gap-3">
+    <div class="flex-1 min-w-0">
+      <a href={postUrl} class="block">
+        <h2 class="text-sm font-semibold text-foreground group-hover:text-primary transition-colors mb-1 line-clamp-2">
+          {title}
+        </h2>
+        <p class="text-muted-foreground text-xs leading-snug mb-1.5 line-clamp-2">
+          {description}
+        </p>
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <time datetime={pubDate.toISOString()}>
+            {formatShortDate(pubDate, lang)}
+          </time>
+          {readingTime && (
+            <>
+              <span class="text-muted-foreground/40" aria-hidden="true">·</span>
+              <span>{readingTime} {t('blog.min')}</span>
+            </>
+          )}
+        </div>
       </a>
-    </Heading>
-    <p class="mt-1 leading-relaxed text-muted-foreground">{description}</p>
+      {showSocialActions && (
+        <div class="mt-1.5 w-full opacity-100 transition-opacity duration-200 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+          <SocialActions
+            postId={postId}
+            postTitle={title}
+            postSlug={cleanSlug}
+            lang={lang}
+            showComments={true}
+            size="sm"
+            variant="spread"
+          />
+        </div>
+      )}
+    </div>
+
+    {image && (
+      <a href={postUrl} class="flex-shrink-0 w-20 h-16 sm:w-24 sm:h-16 rounded-lg overflow-hidden bg-muted">
+        <img
+          src={getThumbnailUrl(image, THUMBNAIL_SIZES.card)}
+          alt={title}
+          width="96"
+          height="64"
+          decoding="async"
+          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          loading="lazy"
+        />
+      </a>
+    )}
   </div>
 </article>

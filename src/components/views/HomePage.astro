@@ -1,17 +1,16 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostCardHorizontal from "@/components/blog/PostCardHorizontal.astro";
-import TopicNav from "@/components/layout/TopicNav.astro";
+import SocialActions from "@/components/ui/SocialActions.astro";
+import { Icon } from "astro-icon/components";
 import { getCollection } from "astro:content";
-import { calculateReadingTime, formatShortDate, getBlogPostUrl, keepDatesTogether } from "@/lib/utils";
+import { calculateReadingTime, getBlogPostUrl, formatShortDate } from "@/lib/utils";
 import { getThumbnailUrl, THUMBNAIL_SIZES } from "@/lib/images";
-import { getLocalizedPath, isPostForLang, useTranslations, type Lang } from "@/i18n";
+import { getLocalizedPath, isPostForLang, normalizeSlug, slugToPostId, useTranslations, type Lang } from "@/i18n";
 
 interface Props {
   lang: Lang;
 }
-
-const RECENT_POSTS = 6;
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
@@ -19,77 +18,87 @@ const allPosts = (await getCollection("blog", ({ id, data }) => !data.draft && i
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
 const featuredPost = allPosts[0];
-const recentPosts = allPosts.slice(1, RECENT_POSTS + 1);
+const restPosts = allPosts.filter((post) => post.id !== featuredPost?.id);
 ---
 
 <BaseLayout lang={lang}>
-  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8 lg:py-16">
+  <div class="mx-auto max-w-screen-2xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
     <h1 class="sr-only">{t("home.pageTitle")}</h1>
 
     {featuredPost ? (
       <>
-        <article class="group relative grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
-          <div class="md:order-1">
-            <h2 class="text-2xl font-semibold leading-tight tracking-tight text-balance sm:text-3xl">
-              <a
-                href={getBlogPostUrl(featuredPost.id, lang)}
-                class="transition-colors after:absolute after:inset-0 group-hover:text-primary"
-              >
-                {keepDatesTogether(featuredPost.data.title)}
-              </a>
-            </h2>
-            <p class="mt-4 leading-relaxed text-muted-foreground">{featuredPost.data.description}</p>
-            <div class="mt-4 flex gap-5 text-sm text-muted-foreground">
-              <time datetime={featuredPost.data.pubDate.toISOString()}>
-                {formatShortDate(featuredPost.data.pubDate, lang)}
-              </time>
-              <span>{calculateReadingTime(featuredPost.body ?? "")} {t("blog.readingTime")}</span>
+        <article class="group mb-6 grid gap-4 lg:grid-cols-[3fr_2fr] lg:items-center">
+          {featuredPost.data.image && (
+            <a href={getBlogPostUrl(featuredPost.id, lang)} class="block order-1 lg:order-2 w-full">
+              <div class="aspect-[16/9] w-full overflow-hidden rounded-md bg-muted">
+                <img
+                  src={getThumbnailUrl(featuredPost.data.image, THUMBNAIL_SIZES.hero)}
+                  alt={featuredPost.data.title}
+                  width="800"
+                  height="450"
+                  decoding="async"
+                  fetchpriority="high"
+                  class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+            </a>
+          )}
+          <div class="order-2 lg:order-1">
+            <a href={getBlogPostUrl(featuredPost.id, lang)} class="block">
+              <h2 class="mb-1 text-lg font-bold leading-tight transition-colors group-hover:text-primary md:text-xl">
+                {featuredPost.data.title}
+              </h2>
+              <p class="mb-2 text-sm leading-snug text-muted-foreground">{featuredPost.data.description}</p>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <time datetime={featuredPost.data.pubDate.toISOString()}>
+                  {formatShortDate(featuredPost.data.pubDate, lang)}
+                </time>
+                <span aria-hidden="true">·</span>
+                <span>{calculateReadingTime(featuredPost.body ?? "")} min</span>
+              </div>
+            </a>
+            <div class="mt-2">
+              <SocialActions
+                postId={slugToPostId(featuredPost.id)}
+                postTitle={featuredPost.data.title}
+                postSlug={normalizeSlug(featuredPost.id)}
+                lang={lang}
+                showComments={true}
+                size="sm"
+              />
             </div>
           </div>
-          {featuredPost.data.image && (
-            <img
-              src={getThumbnailUrl(featuredPost.data.image, THUMBNAIL_SIZES.hero)}
-              alt=""
-              width="800"
-              height="450"
-              decoding="async"
-              fetchpriority="high"
-              class="order-first aspect-video w-full rounded-md bg-muted object-cover md:order-2"
-            />
-          )}
         </article>
 
-        <div class="mt-12 border-t border-border pt-4 lg:mt-16">
-          <TopicNav lang={lang} />
-        </div>
-
-        {recentPosts.length > 0 && (
-          <section class="mt-8" aria-labelledby="latest-posts">
-            <h2 id="latest-posts" class="sr-only">{t("home.latest")}</h2>
-            {recentPosts.map((post) => (
-              <PostCardHorizontal
-                title={post.data.title}
-                description={post.data.description}
-                pubDate={post.data.pubDate}
-                slug={post.id}
-                readingTime={calculateReadingTime(post.body ?? "")}
-                lang={lang}
-                headingLevel="h3"
-              />
-            ))}
-            <a
-              href={getLocalizedPath("/blog", lang)}
-              class="mt-4 inline-block py-2 font-medium text-primary underline-offset-4 hover:underline sm:ml-36"
-            >
-              {t("home.viewAllArticles")}
-            </a>
+        {restPosts.length > 0 && (
+          <section>
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("home.latest")}</h2>
+              <a href={getLocalizedPath("/blog", lang)} class="text-xs text-primary hover:underline">
+                {t("home.viewAll")} →
+              </a>
+            </div>
+            <div class="grid gap-x-8 sm:grid-cols-2">
+              {restPosts.map((post) => (
+                <PostCardHorizontal
+                  title={post.data.title}
+                  description={post.data.description}
+                  pubDate={post.data.pubDate}
+                  slug={post.id}
+                  image={post.data.image}
+                  readingTime={calculateReadingTime(post.body ?? "")}
+                  lang={lang}
+                />
+              ))}
+            </div>
           </section>
         )}
       </>
     ) : (
       <div class="py-16 text-center">
+        <Icon name="mdi:file-document-outline" class="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
         <h2 class="mb-2 text-lg font-semibold">{t("home.noArticles")}</h2>
-        <p class="text-muted-foreground">{t("home.articlesWillAppear")}</p>
+        <p class="text-sm text-muted-foreground">{t("home.articlesWillAppear")}</p>
       </div>
     )}
   </div>

@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { SITE } from "./constants";
+import { CATEGORIES, SITE } from "./constants";
 import { locales, defaultLang, type Lang } from "@/i18n/ui";
 import { getLocalizedPath, normalizeSlug } from "@/i18n";
 
@@ -18,18 +18,30 @@ export function formatDate(date: Date, lang: Lang = defaultLang): string {
   }).format(date);
 }
 
-/** Evita que un titular parta una fecha ISO ("2026-07-28") en dos líneas. */
-export function keepDatesTogether(text: string): string {
-  return text.replace(/(?<=\d)-(?=\d)/g, "\u2060-\u2060");
-}
-
 export function calculateReadingTime(content: string): number {
   const WORDS_PER_MINUTE = 200;
   const wordCount = content.trim().split(/\s+/).length;
   return Math.ceil(wordCount / WORDS_PER_MINUTE);
 }
 
-/** Fecha compacta para listados: "4 sept 2026". */
+const DEFAULT_CATEGORY = {
+  color: "#22c55e",
+  icon: "mdi:file-document-outline",
+} as const;
+
+export function getCategoryInfo(categoryId?: string) {
+  const category = CATEGORIES.find((c) => c.id === categoryId);
+  return {
+    color: category?.color ?? DEFAULT_CATEGORY.color,
+    icon: category?.icon ?? DEFAULT_CATEGORY.icon,
+  };
+}
+
+export function getCategoryGradient(color: string, intensity = 25) {
+  return `linear-gradient(145deg, ${color}${intensity}, ${color}${Math.floor(intensity / 2.5)})`;
+}
+
+/** Fecha compacta para listados. Absoluta: en un sitio estático, "hace 3 días" se congela. */
 export function formatShortDate(date: Date, lang: Lang = defaultLang): string {
   return new Intl.DateTimeFormat(locales[lang], {
     year: "numeric",
