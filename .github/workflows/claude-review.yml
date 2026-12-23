@@ -269,18 +269,30 @@ jobs:
         if: steps.verdict.outputs.verdict == 'approve'
         env:
           GH_TOKEN: ${{ secrets.PR_MERGE_PAT }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::El secret PR_MERGE_PAT está vacío o no existe. Sin él el merge no dispararía deploy.yml (ver comentario de este step). No se mergea."
             exit 1
           fi
-          # GitHub rechaza el merge durante unos segundos si main acaba de
-          # cambiar, algo normal cuando varios PRs terminan a la vez.
-          for attempt in 1 2 3 4 5 6; do
+          # GitHub rechaza el merge unos segundos si main acaba de cambiar.
+          for attempt in 1 2 3; do
             gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$HEAD_SHA" && exit 0
             echo "::notice::Intento de merge $attempt fallido."
             sleep $((attempt * 10))
           done
-          echo "::error::No se pudo mergear el PR tras 6 intentos."
+
+          # PR_MERGE_PAT no puede mergear cambios de workflows en una rama
+          # atrasada respecto a main. Dependabot la rehace y el ciclo (gate,
+          # revisión, merge) empieza de nuevo. Solo si está atrasada: así no
+          # se repite sin fin cuando el fallo es otro.
+          author=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .user.login)
+          behind=$(gh api "repos/$REPO/compare/main...$HEAD_SHA" --jq .behind_by)
+          if [ "$author" = "dependabot[bot]" ] && [ "$behind" -gt 0 ]; then
+            gh pr comment "$PR_NUMBER" --body "@dependabot recreate"
+            echo "::notice::La rama va $behind commits por detrás de main. Dependabot la rehace."
+            exit 0
+          fi
+          echo "::error::No se pudo mergear el PR."
           exit 1
