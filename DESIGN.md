@@ -2,12 +2,12 @@
 name: labjp.xyz blog
 colors:
   dark:
-    background: "#1a1c23"
-    foreground: "#f1f5f9"
-    card: "#23252f"
-    muted: "#282a33"
-    muted-foreground: "#8a96a8"
-    border: "#40434f"
+    background: "#0a0e14"
+    foreground: "#dae2ec"
+    card: "#19232e"
+    muted: "#0d141c"
+    muted-foreground: "#8c97a6"
+    border: "#1a2533"
     primary: "#21c45d"
   light:
     background: "#f3f5f7"
@@ -30,7 +30,7 @@ rounded:
 
 ## Overview
 
-Blog técnico con aire de terminal: fondo gris oscuro, acento verde y el `>_`
+Blog técnico con aire de terminal: fondo azul casi negro, acento verde y el `>_`
 del logo. El tema «bitácora» de diciembre de 2026 se probó y se descartó: se
 prefirió este, con imágenes y temas a la vista.
 
