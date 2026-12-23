@@ -1,0 +1,72 @@
+name: Dependabot review and merge
+
+# GitHub no entrega los secretos del repo a los workflows que dispara
+# Dependabot. Por eso sus PRs se revisan aquí: `workflow_run` corre siempre la
+# versión de main, con los secretos, cuando pr-review.yml terminó en verde.
+# Nada de lo que trae el PR se ejecuta en este workflow.
+
+on:
+  workflow_run:
+    workflows: [PR review and auto-merge]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: dependabot-review-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  find-pr:
+    name: Find the Dependabot PR
+    # El nombre de la rama lo puede elegir cualquiera; el actor y el repo no.
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.find.outputs.number }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          # Un run en verde con el gate omitido no autoriza nada.
+          gate=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.name == "Build, lint and check") | .conclusion')
+          if [ "$gate" != "success" ]; then
+            echo "::notice::El gate no terminó en verde ($gate). No se revisa."
+            exit 0
+          fi
+
+          number=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .base.ref == \"main\"
+              and .user.login == \"dependabot[bot]\" and .head.sha == \"$HEAD_SHA\")][0].number // empty")
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+  review:
+    needs: find-pr
+    if: needs.find-pr.outputs.number != ''
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/claude-review.yml
+    with:
+      pr_number: ${{ needs.find-pr.outputs.number }}
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+      # Solo toca package.json, el lockfile o workflows: basta con menos turnos.
+      max_turns: '15'
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PR_MERGE_PAT: ${{ secrets.PR_MERGE_PAT }}

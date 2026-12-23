@@ -1,0 +1,278 @@
+name: Claude review
+
+# Revisión con IA + aprobación + merge de un PR cuyo gate ya terminó en verde.
+# Reutilizable: lo llaman pr-review.yml (PRs del autor) y dependabot-review.yml.
+#
+# Este workflow tiene el token de Claude y permisos de escritura, así que NUNCA
+# ejecuta código del PR: monta main en la raíz, deja los archivos del PR en un
+# subdirectorio como datos de solo lectura, y Claude solo dispone de
+# herramientas de lectura (Read/Grep/Glob y `gh pr diff` / `gh pr view`).
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        required: true
+        type: string
+      head_sha:
+        description: Commit que pasó el gate. Si el PR avanza, no se mergea.
+        required: true
+        type: string
+      max_turns:
+        required: true
+        type: string
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+      PR_MERGE_PAT:
+        required: true
+
+permissions: {}
+
+jobs:
+  review:
+    name: Claude review and merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write        # merge
+      pull-requests: write   # approve + comentarios
+    env:
+      PR_NUMBER: ${{ inputs.pr_number }}
+      HEAD_SHA: ${{ inputs.head_sha }}
+      # Token por defecto para gh (comentarios, approve). El step "Merge PR"
+      # lo SOBREESCRIBE con PR_MERGE_PAT a propósito: un push a main hecho
+      # con GITHUB_TOKEN no dispara deploy.yml (ver comentario de ese step).
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MAX_TURNS: ${{ inputs.max_turns }}
+
+    steps:
+      # La action exige un repo git en la raíz. Montamos main (confiable) ahí
+      # y NUNCA el head del PR, como pide docs/security.md de la action.
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      # Archivos del PR como datos de solo lectura, para que Claude pueda leer
+      # el contexto completo de lo que cambia. No se ejecuta nada de aquí.
+      # SHA exacto, no la rama: ver el comentario de "Checkout PR head" en el
+      # job "gate" de pr-review.yml — usar la rama rompe el checkout en PRs de forks.
+      - name: Checkout PR head (read-only, subdirectory)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.head_sha }}
+          path: pr-head
+          persist-credentials: false
+
+      - name: Claude Code review
+        id: review
+        # v1.0.216 — https://github.com/anthropics/claude-code-action/releases/tag/v1.0.216
+        uses: anthropics/claude-code-action@d75b94d5ad426cb8546e6628b6f5f19b84e5cce1 # v1.0.216
+        with:
+          # Token de suscripción (claude setup-token), no API key de facturación.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Con github_token explícito la action no intenta el intercambio
+          # OIDC que requiere tener instalada la GitHub App de Claude.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # Sin esto la action rechaza ejecuciones iniciadas por bots.
+          allowed_bots: dependabot[bot]
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ inputs.pr_number }}
+
+            Eres el revisor automático de este repositorio. Tu veredicto decide
+            si el PR se mergea sin intervención humana, así que sé riguroso y
+            basa cada hallazgo en evidencia concreta del diff.
+
+            Contexto del proyecto: blog estático con Astro 7 desplegado en
+            Cloudflare Pages. `functions/` contiene Pages Functions (API de
+            likes/views/stats sobre D1, definida en `schema.sql`) y el
+            middleware (`functions/_middleware.ts`) que fija cabeceras de
+            seguridad, CSP con nonces por petición y redirecciones de
+            artículos renombrados. `wrangler.toml` define bindings de D1 por
+            entorno. El build, lint y `astro check` YA pasaron en un job
+            anterior; no repitas esas comprobaciones.
+
+            Cómo trabajar:
+            - Obtén el diff con `gh pr diff ${{ inputs.pr_number }}`
+              y los metadatos con `gh pr view ${{ inputs.pr_number }}`.
+            - El directorio actual es la rama base (main). Los archivos tal
+              como quedan en el PR están en `pr-head/`; léelos para entender
+              el contexto completo de cada cambio.
+            - No tienes permisos de escritura ni debes intentar comentar en el
+              PR: el workflow publicará tu veredicto.
+
+            Revisa ÚNICAMENTE:
+            1. Bugs reales: lógica incorrecta, errores en tiempo de ejecución,
+               casos límite rotos, condiciones de carrera.
+            2. Vulnerabilidades de seguridad: inyección (SQL en D1, cabeceras,
+               HTML/XSS), secrets o tokens hardcodeados, validación de input
+               insuficiente en las Cloudflare Functions, debilitamiento de la
+               CSP o de las cabeceras de seguridad, exposición de datos.
+            3. Regresiones funcionales: comportamiento existente que deja de
+               funcionar, rutas o redirecciones rotas, breaking changes no
+               intencionales en la API o en los bindings de wrangler.toml.
+
+            En PRs de Dependabot (solo package.json / package-lock.json /
+            workflows): comprueba que el lockfile es coherente con el manifest,
+            que las versiones nuevas de las GitHub Actions fijadas por SHA
+            corresponden al tag que indica el comentario, y busca en `pr-head/`
+            usos de APIs que la nueva versión mayor haya eliminado. Un salto de
+            versión mayor NO es bloqueante por sí mismo si el build pasó; solo
+            lo es si encuentras evidencia concreta de incompatibilidad.
+
+            Si el PR añade o edita un artículo en `src/content/blog/**/*.md`
+            (o `.mdx`): lee el contenido completo en `pr-head/` y marca como
+            "warning" errores ortográficos u gramaticales evidentes en el
+            idioma del artículo (`lang` en el frontmatter). Marca como
+            "blocking" solo si un error de contenido es lo bastante grave como
+            para publicar información técnica incorrecta (un comando
+            equivocado, una versión de API que no existe, una afirmación
+            falsa) — nunca por estilo de escritura o preferencia de redacción.
+
+            NO comentes sobre estilo, formato, nombres, preferencias
+            subjetivas, refactors opcionales ni rendimiento hipotético.
+
+            Clasificación:
+            - "blocking": bug real, vulnerabilidad o breaking change no
+              intencional con alta confianza. Un solo hallazgo blocking implica
+              verdict = "block".
+            - "warning": algo que merece mención pero no impide el merge.
+            - Si no hay hallazgos blocking, verdict = "approve".
+
+            Devuelve el resultado estructurado según el esquema JSON indicado.
+            En `summary` escribe 1-3 frases en español. En cada hallazgo
+            indica archivo (y línea si aplica) y una explicación concreta.
+          # Modelo y esfuerzo fijados a propósito: revisar un diff acotado
+          # contra un JSON schema fijo no necesita el razonamiento de Opus ni
+          # el esfuerzo "high", y esta acción consume de la misma cuota
+          # semanal de la suscripción que el uso normal de Claude Code.
+          claude_args: >-
+            --model sonnet
+            --effort medium
+            --max-turns ${{ env.MAX_TURNS }}
+            --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --add-dir pr-head
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","block"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocking","warning"]},"file":{"type":"string"},"description":{"type":"string"}},"required":["severity","file","description"]}}},"required":["verdict","summary","findings"]}'
+
+      # El veredicto llega por variable de entorno, nunca interpolado en el
+      # script: su contenido lo generó la IA a partir del PR y no es confiable
+      # como código shell.
+      - name: Evaluate verdict
+        id: verdict
+        env:
+          VERDICT_JSON: ${{ steps.review.outputs.structured_output }}
+          CLAUDE_CONCLUSION: ${{ steps.review.outputs.conclusion }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          # Fail-closed: sin veredicto válido no hay aprobación.
+          if [ "$CLAUDE_CONCLUSION" != "success" ] || [ -z "$VERDICT_JSON" ] \
+             || ! echo "$VERDICT_JSON" | jq -e '.verdict' >/dev/null 2>&1; then
+            echo "::error::La revisión de Claude no produjo un veredicto válido (conclusion=$CLAUDE_CONCLUSION)."
+            exit 1
+          fi
+
+          verdict=$(echo "$VERDICT_JSON" | jq -r '.verdict')
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Revisión automática (Claude Code)"
+            echo ""
+            echo "**Veredicto:** \`$verdict\`"
+            echo ""
+            echo "$VERDICT_JSON" | jq -r '.summary'
+            echo ""
+            if [ "$(echo "$VERDICT_JSON" | jq '.findings | length')" -gt 0 ]; then
+              echo "### Hallazgos"
+              echo ""
+              echo "$VERDICT_JSON" | jq -r '.findings[] | "- **\(.severity)** · \(.file) — \(.description)"'
+              echo ""
+            fi
+            echo "<sub>Gate: build, lint, astro check, audit y enlaces en verde. Ejecución: $RUN_URL</sub>"
+          } > verdict.md
+
+          cat verdict.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$verdict" != "approve" ]; then
+            # Bloqueante con veredicto VÁLIDO (a diferencia del fail-closed de
+            # arriba, que es un fallo técnico sin hallazgos reales). Guardamos
+            # el JSON crudo como artifact para que "autofix" lo consuma sin
+            # tener que re-parsear comentarios del PR.
+            echo "$VERDICT_JSON" > findings.json
+            gh pr comment "$PR_NUMBER" --body-file verdict.md
+            echo "::error::Claude encontró hallazgos bloqueantes. El PR requiere revisión humana."
+            exit 1
+          fi
+
+      - name: Upload findings for autofix
+        # Corre siempre que el step anterior haya llegado a escribir
+        # findings.json (bloqueo con veredicto VÁLIDO), incluso si ese mismo
+        # step terminó en `exit 1`. hashFiles no falla si el archivo no
+        # existe: en el camino feliz (approve) o en el fail-closed técnico
+        # (sin JSON válido) simplemente no sube nada.
+        if: always() && hashFiles('findings.json') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: blocking-findings
+          path: findings.json
+          retention-days: 1
+
+      # Requiere en Settings → Actions → General: "Allow GitHub Actions to
+      # create and approve pull requests". Si no está activo, este paso falla
+      # y el PR no se mergea.
+      - name: Approve PR
+        if: steps.verdict.outputs.verdict == 'approve'
+        run: |
+          set -euo pipefail
+          gh pr review "$PR_NUMBER" --approve --body-file verdict.md || {
+            echo "::error::No se pudo aprobar el PR. Revisa que 'Allow GitHub Actions to create and approve pull requests' esté habilitado en Settings → Actions → General."
+            exit 1
+          }
+
+      # Squash: el historial de main es lineal, sin merge commits. Merge
+      # directo (no --auto): el repo no tiene auto-merge habilitado. Este
+      # mismo job NO puede ser un status check requerido por la protección de
+      # main: mientras corre está "in progress", así que branch protection
+      # bloquearía su propio intento de merge en un ciclo irresoluble — por
+      # eso solo "Build, lint and check" está en la lista de checks
+      # requeridos; el veredicto de Claude ya gatea el merge más arriba
+      # (steps.verdict.outputs.verdict == 'approve'), sin depender de que
+      # GitHub lo reconozca como check formal.
+      #
+      # ESTE STEP USA PR_MERGE_PAT, NO GITHUB_TOKEN — y es lo que hace que el
+      # push resultante a main dispare deploy.yml a producción. Causa raíz:
+      # GitHub, de forma intencional y documentada, NUNCA dispara workflows
+      # `on: push` / `on: pull_request` a partir de un push hecho con el
+      # GITHUB_TOKEN efímero de otro workflow (evita loops recursivos entre
+      # workflows). Con GITHUB_TOKEN el merge "funciona" — el PR se cierra y
+      # el código llega a main — pero deploy.yml no corre y producción queda
+      # desactualizada SIN ningún error visible. Se comprobó en producción:
+      # ~10 merges automáticos en un día y ni un solo run de "Deploy to
+      # Cloudflare Pages" sobre main. Un PAT vinculado a una cuenta de usuario
+      # real no tiene esa restricción, así que el push sí dispara deploy.yml.
+      #
+      # PR_MERGE_PAT: fine-grained PAT del dueño, limitado a este repo, con
+      # Contents: read/write y Pull requests: read/write, sin expiración.
+      # Riesgo conocido: si se revoca, expira o alguien lo "simplifica" de
+      # vuelta a GITHUB_TOKEN, el síntoma es el mismo que se arregló aquí —
+      # merges en verde y producción congelada, sin fallo en ningún run.
+      # Si el secret está vacío, `gh` falla con error de autenticación y el
+      # PR queda sin mergear (mejor eso que un merge silencioso sin deploy).
+      #
+      # El PAT se limita a ESTE step: "Approve PR" y los comentarios siguen
+      # con GITHUB_TOKEN, que para eso funciona bien (comprobado en
+      # producción) y no necesita disparar nada.
+      - name: Merge PR
+        if: steps.verdict.outputs.verdict == 'approve'
+        env:
+          GH_TOKEN: ${{ secrets.PR_MERGE_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::El secret PR_MERGE_PAT está vacío o no existe. Sin él el merge no dispararía deploy.yml (ver comentario de este step). No se mergea."
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$HEAD_SHA"
