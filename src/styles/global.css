@@ -145,6 +145,7 @@
 /* Prose styling for blog - Clean & Professional */
 .prose {
   @apply max-w-none text-foreground;
+  overflow-wrap: break-word; /* long commands and URLs must not widen the page on phones */
   text-align: left;
 }
 
