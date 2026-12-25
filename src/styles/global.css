@@ -328,6 +328,13 @@
   text-align: left;
 }
 
+/* Wide tables scroll inside themselves instead of widening the page. */
+@media (max-width: 767px) {
+  .prose table {
+    @apply block overflow-x-auto;
+  }
+}
+
 .prose thead {
   @apply bg-muted/50;
 }
